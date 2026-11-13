@@ -1,0 +1,33 @@
+# Example parameters file:  nextflow run pks72/MiamiOmics-Amplicon16S -profile docker -params-file params.yml
+# Every key corresponds to a --parameter; see README.md for the full list and defaults.
+input:      "samplesheet.csv"
+metadata:   "metadata.tsv"
+contrasts:  "contrasts.tsv"
+outdir:     "results"
+
+# Primers (V4 515F/806R shown; change for other regions)
+primer_fwd: "GTGYCAGCMGCCGCGGTAA"
+primer_rev: "GGACTACNVGGGTWTCTAAT"
+
+# DADA2 truncation: choose from the quality profiles; keep >= 20 nt merged overlap
+trunc_len_f: 220
+trunc_len_r: 160
+max_ee_f: 2
+max_ee_r: 2
+pool: "false"
+
+# Taxonomy reference (DADA2-formatted). Local paths or URLs.
+tax_ref:     "https://zenodo.org/records/14169026/files/silva_nr99_v138.2_toGenus_trainset.fa.gz"
+species_ref: "https://zenodo.org/records/14169026/files/silva_v138.2_assignSpecies.fa.gz"
+
+# Phylogeny and diversity
+phylogeny_method: "nj"
+beta_distances: "bray,unifrac,wunifrac"
+adonis_formula: "group + sex"
+min_sample_depth: 1000
+
+# Differential abundance
+da_rank: "Genus"
+
+# Functional prediction
+run_picrust2: false

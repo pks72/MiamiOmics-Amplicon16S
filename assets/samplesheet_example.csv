@@ -1,0 +1,7 @@
+sample,fastq_1,fastq_2
+S01,/path/to/fastq/S01_R1_001.fastq.gz,/path/to/fastq/S01_R2_001.fastq.gz
+S02,/path/to/fastq/S02_R1_001.fastq.gz,/path/to/fastq/S02_R2_001.fastq.gz
+S03,/path/to/fastq/S03_R1_001.fastq.gz,/path/to/fastq/S03_R2_001.fastq.gz
+S04,/path/to/fastq/S04_R1_001.fastq.gz,/path/to/fastq/S04_R2_001.fastq.gz
+S05,/path/to/fastq/S05_R1_001.fastq.gz,/path/to/fastq/S05_R2_001.fastq.gz
+S06,/path/to/fastq/S06_R1_001.fastq.gz,/path/to/fastq/S06_R2_001.fastq.gz

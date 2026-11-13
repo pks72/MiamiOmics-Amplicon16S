@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below, and cite the tools it wraps (see README)."
+title: "MiamiOmics-Amplicon16S: reproducible 16S rRNA amplicon analysis with DADA2, phyloseq, vegan and ALDEx2"
+type: software
+authors:
+  - family-names: Singh
+    given-names: Praveen Kumar
+    affiliation: "The Miami Project to Cure Paralysis, University of Miami Miller School of Medicine"
+version: 0.9.0
+date-released: 2026-11-13
+license: MIT
+repository-code: "https://github.com/pks72/MiamiOmics-Amplicon16S"
+keywords:
+  - 16S rRNA
+  - amplicon sequencing
+  - microbiome
+  - DADA2
+  - Nextflow
+  - reproducibility

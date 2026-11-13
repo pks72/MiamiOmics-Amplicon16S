@@ -1,0 +1,3 @@
+contrast_id	variable	group1	group2
+treated_vs_control	group	treated	control
+day7_vs_day0	timepoint	day7	day0

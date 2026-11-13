@@ -1,0 +1,23 @@
+# Conda environment for all R steps of MiamiOmics-Amplicon16S.
+# Bioconductor package versions match those used for the validated test run
+# (R 4.5, Bioconductor 3.22). Used by the `conda` directive and by the Dockerfile.
+name: miamiomics-amplicon16s
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - r-base=4.5
+  - bioconductor-dada2=1.38.0
+  - bioconductor-phyloseq=1.54.2
+  - bioconductor-aldex2=1.42.0
+  - bioconductor-decipher=3.6.0
+  - bioconductor-biostrings
+  - r-phangorn=2.12.1
+  - r-ape
+  - r-vegan>=2.6
+  - r-ggplot2
+  - r-optparse=1.8.2
+  - r-yaml
+  - r-jsonlite
+  - coreutils    # sha256sum for reference checksums
+  - procps-ng    # `ps`, needed by Nextflow task metrics

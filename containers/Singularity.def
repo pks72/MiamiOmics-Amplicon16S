@@ -1,0 +1,19 @@
+# Singularity/Apptainer recipe equivalent to containers/Dockerfile.
+# Usually unnecessary: Singularity pulls the Docker image directly
+# (docker://ghcr.io/pks72/miamiomics-amplicon16s:0.9.0). Build locally with:
+#   cd containers && apptainer build miamiomics-amplicon16s_0.9.0.sif Singularity.def
+Bootstrap: docker
+From: mambaorg/micromamba:1.5.10
+
+%files
+    environment.yml /tmp/environment.yml
+
+%post
+    micromamba install -y -n base -f /tmp/environment.yml
+    micromamba clean --all --yes
+
+%environment
+    export PATH=/opt/conda/bin:$PATH
+
+%labels
+    org.opencontainers.image.source https://github.com/pks72/MiamiOmics-Amplicon16S

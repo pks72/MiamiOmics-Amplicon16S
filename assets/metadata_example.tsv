@@ -1,0 +1,7 @@
+sample	group	timepoint	sex
+S01	control	day0	F
+S02	control	day0	M
+S03	control	day7	F
+S04	treated	day0	M
+S05	treated	day7	F
+S06	treated	day7	M
