@@ -12,7 +12,7 @@ S01,/data/run1/S01_R1_001.fastq.gz,/data/run1/S01_R2_001.fastq.gz
 - Sample IDs may contain only letters, digits, `.`, `_` and `-`, and must be unique.
 - If a sample was sequenced on several lanes, concatenate the lanes first.
 
-**Metadata** (`--metadata`, TSV). The first column must be `sample`; every sample in the samplesheet needs a row. Other columns are free-form. Numeric-looking columns are read as numbers, and everything else as categories.
+**Metadata** (`--metadata`, TSV). The first column must be `sample`; every sample in the samplesheet needs a row. Other columns are free-form. A column is read as numbers only if every value converts without change (so codes such as `01` stay text); everything else is a category. Contrast variables are always treated as categories, even when their values are numbers.
 
 **Contrasts** (`--contrasts`, TSV). Each row is a pairwise comparison that is run in every statistical module:
 
@@ -29,6 +29,7 @@ S01,/data/run1/S01_R1_001.fastq.gz,/data/run1/S01_R2_001.fastq.gz
 ## 2. Choose primers and truncation lengths
 
 - The defaults remove the V4 primers 515F (`GTGYCAGCMGCCGCGGTAA`) and 806R (`GGACTACNVGGGTWTCTAAT`). For other regions, set `--primer_fwd` and `--primer_rev`.
+- Each primer is required at the 5' end of its read; the reverse complement of the other primer is also removed from the 3' end when the amplicon is shorter than the read (cutadapt linked adapters).
 - Read pairs without the forward or reverse primer are discarded (`--cutadapt_discard_untrimmed true`).
 - If the reads are already primer-free, use `--skip_cutadapt`. Cutadapt then only applies the length filter, so read counts are still tracked.
 
@@ -54,7 +55,7 @@ If the training set has a different rank depth, set `--tax_levels` to match. The
 
 The tests are fixed in advance; the pipeline never picks a test according to its result.
 
-- **Alpha diversity** is computed on rarefied counts (`--rarefy_depth`, seeded). For each contrast and metric, the pipeline runs a Welch t-test and a Wilcoxon rank-sum test and computes Cliff's delta with a bootstrap 95% CI. Multiple testing is corrected with Benjamini–Hochberg across metrics within each contrast. Kruskal–Wallis is run for each variable.
+- **Alpha diversity** is computed on rarefied counts (`--rarefy_depth`, seeded). If `--rarefy_depth` is above a sample's depth, that sample is left out of the diversity analyses; this is logged and counted in `phyloseq_summary.tsv` (`samples_after_rarefaction`). DADA2 does not output singletons, so Chao1 is close to Observed richness and is best read as such. For each contrast and metric, the pipeline runs a Welch t-test and a Wilcoxon rank-sum test and computes Cliff's delta with a bootstrap 95% CI. Multiple testing is corrected with Benjamini–Hochberg across metrics within each contrast. Kruskal–Wallis is run for each variable.
 - **Beta diversity** uses Bray–Curtis distances, plus unweighted and weighted UniFrac when a tree is built.
   - PERMANOVA (`vegan::adonis2`) is run for each variable and each contrast; pairwise p-values are BH-adjusted within each distance.
   - `--adonis_formula` adds a multi-term model with sequential (`by = "terms"`) tests.
@@ -62,7 +63,7 @@ The tests are fixed in advance; the pipeline never picks a test according to its
 - **Differential abundance** uses ALDEx2, which is designed for compositional data:
   - It runs on unrarefied counts agglomerated to `--da_rank`.
   - Before testing, features below `--da_min_prevalence` within the contrast's samples are removed. This filter does not look at the outcome.
-  - Both BH-adjusted Welch and Wilcoxon results are reported.
+  - Both BH-adjusted Welch and Wilcoxon results are reported. `aldex2_summary.tsv` also counts features with Wilcoxon BH < 0.05 and |effect| ≥ 1 (`n_sig_wi_effect`), the effect-size cut-off suggested by the ALDEx2 authors.
   - With fewer than 3 samples per group, ALDEx2 p-values are not meaningful; the summary flags these contrasts.
 - If samples drop below `--min_sample_depth` and a contrast is left with fewer than 2 samples in a group, that contrast is reported as `skipped` and the run continues.
 

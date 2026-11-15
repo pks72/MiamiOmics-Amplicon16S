@@ -15,14 +15,17 @@ process CUTADAPT {
 
     script:
     def prefix = meta.id
-    // Reverse-complements of the primers are removed from the 3' ends when the
-    // amplicon is shorter than the read (read-through).
+    // Linked adapters: the anchored 5' primer is required and the reverse complement
+    // of the opposite primer is removed from the 3' end when the amplicon is shorter
+    // than the read (read-through). Separate -g/-a adapters would remove only one of
+    // the two per read (cutadapt default -n 1) and would count a read with only the
+    // 3' sequence as 'trimmed', so primer-less pairs could pass --discard-untrimmed.
     def fwd_rc = reverseComplement(params.primer_fwd)
     def rev_rc = reverseComplement(params.primer_rev)
     // With --skip_cutadapt the reads are passed through (length filter only) so that
     // file naming and read counting stay identical for already-trimmed input.
     def adapters = params.skip_cutadapt ? '' :
-        "-g '^${params.primer_fwd}' -a '${rev_rc}' -G '^${params.primer_rev}' -A '${fwd_rc}'"
+        "-a '^${params.primer_fwd}...${rev_rc}' -A '^${params.primer_rev}...${fwd_rc}'"
     def discard = (params.cutadapt_discard_untrimmed && !params.skip_cutadapt) ? '--discard-untrimmed' : ''
     """
     cutadapt \\

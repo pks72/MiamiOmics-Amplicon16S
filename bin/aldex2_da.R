@@ -16,6 +16,8 @@ opt <- parse_args(OptionParser(
     make_option("--mc_samples", type = "integer", default = 128L, help = "ALDEx2 Monte-Carlo Dirichlet instances [default %default]"),
     make_option("--denom", type = "character", default = "all", help = "ALDEx2 denominator: all | iqlr | zero [default %default]"),
     make_option("--fdr", type = "double", default = 0.05, help = "FDR threshold used for summary counts [default %default]"),
+    make_option("--effect_threshold", type = "double", default = 1,
+                help = "|ALDEx2 effect| also required in the n_sig_wi_effect summary count [default %default]"),
     make_option("--seed", type = "integer", default = 123L, help = "Random seed [default %default]"),
     make_option("--outdir", type = "character", default = ".", help = "Output directory [default %default]")
   )))
@@ -51,7 +53,8 @@ for (i in seq_len(nrow(ct))) {
          if (nrow(m) < 2) "skipped: < 2 features after prevalence filter" else NULL
   if (!is.null(why)) {
     warning("Contrast ", r$contrast_id, ": ", why)
-    summ[[i]] <- data.frame(contrast_id = r$contrast_id, rank = opt$rank, n_features = nrow(m), n_sig_wi = NA, n_sig_we = NA, status = why)
+    summ[[i]] <- data.frame(contrast_id = r$contrast_id, rank = opt$rank, n_features = nrow(m), n_sig_wi = NA, n_sig_we = NA,
+                            n_sig_wi_effect = NA, status = why)
     next
   }
   set.seed(opt$seed)
@@ -73,6 +76,7 @@ for (i in seq_len(nrow(ct))) {
   summ[[i]] <- data.frame(contrast_id = r$contrast_id, rank = opt$rank, n_features = nrow(res),
                           n_sig_wi = sum(res$wilcoxon_p_BH < opt$fdr, na.rm = TRUE),
                           n_sig_we = sum(res$welch_p_BH < opt$fdr, na.rm = TRUE),
+                          n_sig_wi_effect = sum(res$wilcoxon_p_BH < opt$fdr & abs(res$effect) >= opt$effect_threshold, na.rm = TRUE),
                           status = if (min(table(cond)) < 3) "ok; fewer than 3 samples in a group - ALDEx2 p-values unreliable" else "ok")
   if (min(table(cond)) < 3) warning("Contrast ", r$contrast_id, ": < 3 samples in a group; ALDEx2 Wilcoxon p-values are not meaningful at this size.")
   res$significant <- res$wilcoxon_p_BH < opt$fdr

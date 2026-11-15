@@ -30,6 +30,12 @@ opt <- parse_args(OptionParser(
     make_option("--outdir", type = "character", default = ".", help = "Output directory [default %default]")
   )))
 if (is.null(opt$reads_dir)) stop("--reads_dir is required (see --help)", call. = FALSE)
+pool <- switch(tolower(opt$pool), "true" = TRUE, "pseudo" = "pseudo", "false" = FALSE,
+               stop("--pool must be false, true or pseudo (got '", opt$pool, "')", call. = FALSE))
+if (!opt$chimera_method %in% c("consensus", "pooled", "per-sample"))
+  stop("--chimera_method must be consensus, pooled or per-sample", call. = FALSE)
+if (isTRUE(pool) && opt$chimera_method != "pooled")
+  message("Note: with --pool true the DADA2 authors recommend --chimera_method pooled.")
 suppressPackageStartupMessages({ library(dada2); library(ggplot2) })
 dir.create(opt$outdir, showWarnings = FALSE, recursive = TRUE)
 set.seed(opt$seed)
@@ -68,7 +74,6 @@ if (any(!keep)) warning("Samples with no reads after filtering (dropped): ", pas
 filtFs <- filtFs[keep]; filtRs <- filtRs[keep]; sk <- sn[keep]
 
 ## ---- error models + denoising --------------------------------------------------
-pool <- switch(tolower(opt$pool), "true" = TRUE, "pseudo" = "pseudo", FALSE)
 errF <- learnErrors(filtFs, nbases = opt$nbases, multithread = mt, randomize = TRUE)
 errR <- learnErrors(filtRs, nbases = opt$nbases, multithread = mt, randomize = TRUE)
 ggsave(file.path(opt$outdir, "error_model_R1.png"), plotErrors(errF, nominalQ = TRUE), width = 8, height = 7, dpi = 150)

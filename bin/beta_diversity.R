@@ -28,6 +28,9 @@ ps <- readRDS(opt$phyloseq)
 ct <- read.delim(opt$contrasts, colClasses = "character")
 md <- as(sample_data(ps), "data.frame")
 vars <- unique(ct$variable)
+# Contrast variables are categorical: a group coded as numbers must not be fitted
+# as a continuous covariate (1-df regression) in adonis2.
+for (v in vars) md[[v]] <- factor(md[[v]])
 has_tree <- !is.null(phy_tree(ps, errorIfNULL = FALSE))
 dists <- trimws(strsplit(opt$distances, ",")[[1]])
 if (!has_tree && any(dists %in% c("unifrac", "wunifrac"))) {
@@ -53,7 +56,7 @@ for (d in dists) {
   write.table(co, file.path(opt$outdir, sprintf("beta_pcoa_coordinates_%s.tsv", d)), sep = "\t", quote = FALSE, row.names = FALSE)
 
   for (v in vars) {
-    keep <- !is.na(md[[v]]); mdv <- md[keep, , drop = FALSE]
+    keep <- !is.na(md[[v]]); mdv <- droplevels(md[keep, , drop = FALSE])
     Dv <- as.dist(as.matrix(D)[rownames(mdv), rownames(mdv)])
     if (length(unique(mdv[[v]])) < 2) {
       warning("Variable ", v, ": fewer than 2 levels after filtering; PERMANOVA skipped.")
@@ -89,7 +92,7 @@ for (d in dists) {
                                              n = length(s), R2 = NA, F = NA, p = NA)
       next
     }
-    Ds <- as.dist(as.matrix(D)[s, s]); mds <- md[s, , drop = FALSE]
+    Ds <- as.dist(as.matrix(D)[s, s]); mds <- droplevels(md[s, , drop = FALSE])
     set.seed(opt$seed)
     a <- adonis2(as.formula(sprintf("Ds ~ `%s`", r$variable)), data = mds, permutations = opt$permutations)
     pair[[length(pair) + 1]] <- data.frame(distance = d, contrast_id = r$contrast_id, group1 = r$group1, group2 = r$group2,

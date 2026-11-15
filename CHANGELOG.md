@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- cutadapt: primers are now removed as linked adapters (`-a ^FWD...RC(REV)`, `-A ^REV...RC(FWD)`). Before, separate `-g`/`-a` adapters removed only one per read (cutadapt `-n 1`), so on read-through reads one primer stayed in the read, and a pair with only the 3' sequence counted as trimmed under `--discard-untrimmed`.
+- Beta diversity: contrast variables are treated as factors, so groups coded as numbers are no longer fitted as a continuous covariate by adonis2.
+- phyloseq: metadata columns become numeric only when the conversion is lossless (codes such as `01` keep matching contrast groups); samples lost to rarefaction and samples with metadata but no reads are now reported (`samples_after_rarefaction`).
+- DADA2: `--pool` and `--chimera_method` are validated instead of silently falling back to defaults.
+
+### Added
+- `aldex2_summary.tsv`: `n_sig_wi_effect` (Wilcoxon BH < FDR and |effect| >= 1).
+
 ## [0.9.0] - 2026-11-13
 
 ### Added

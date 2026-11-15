@@ -34,13 +34,19 @@ ranks <- setdiff(names(taxdf), c("ASV_ID", "sequence", grep("^boot_", names(taxd
 tax <- as.matrix(taxdf[rownames(counts), ranks, drop = FALSE])
 md <- read.delim(opt$metadata, check.names = FALSE, stringsAsFactors = FALSE, colClasses = "character")
 rownames(md) <- md$sample
-# numeric-looking metadata columns become numeric; others stay character
+# Numeric columns become numeric only when the conversion is lossless (so codes such
+# as '01' or '1.0' keep matching the contrast group labels); others stay character.
+# Downstream scripts treat contrast variables as categorical regardless.
 for (v in setdiff(names(md), "sample")) {
-  num <- suppressWarnings(as.numeric(md[[v]]))
-  if (all(!is.na(num) | is.na(md[[v]]) | md[[v]] == "")) md[[v]] <- num
+  x <- md[[v]]; filled <- !is.na(x) & x != ""
+  num <- suppressWarnings(as.numeric(x))
+  if (any(filled) && all(!is.na(num[filled])) && all(as.character(num[filled]) == x[filled])) md[[v]] <- num
 }
 common <- intersect(colnames(counts), md$sample)
 if (!length(common)) stop("No sample IDs shared between ASV table and metadata.", call. = FALSE)
+no_counts <- setdiff(md$sample, colnames(counts))
+if (length(no_counts)) warning("Samples in metadata but absent from the ASV table (no reads left after DADA2): ",
+                               paste(no_counts, collapse = ","))
 counts <- counts[, common, drop = FALSE]
 
 parts <- list(otu_table(counts, taxa_are_rows = TRUE), tax_table(tax), sample_data(md[common, , drop = FALSE]))
@@ -76,6 +82,10 @@ write.table(data.frame(ASV_ID = names(reason), reason = reason, td[names(reason)
 ## ---- rarefaction ------------------------------------------------------------------------
 depth <- if (opt$rarefy_depth > 0) opt$rarefy_depth else min(sample_sums(psf))
 set.seed(opt$seed)  # rarefy_even_depth(rngseed=) needs an initialised RNG
+shallow <- sample_names(psf)[sample_sums(psf) < depth]
+if (length(shallow) == nsamples(psf)) stop(sprintf("All samples have fewer than --rarefy_depth %d reads.", depth), call. = FALSE)
+if (length(shallow)) warning(sprintf("Samples below rarefaction depth %d removed from diversity analyses: %s",
+                                     depth, paste(shallow, collapse = ",")))
 psr <- rarefy_even_depth(psf, sample.size = depth, rngseed = opt$seed, replace = FALSE, trimOTUs = TRUE, verbose = FALSE)
 saveRDS(psr, file.path(opt$outdir, "phyloseq_rarefied.rds"))
 
@@ -110,9 +120,9 @@ ggsave(file.path(opt$outdir, "taxa_barplot.png"), gb, width = max(7, 0.35 * ncol
 
 tab <- table(reason)
 summ <- data.frame(metric = c("asvs_input", "asvs_after_filtering", "samples_input", "samples_after_depth_filter",
-                              "rarefaction_depth", "asvs_after_rarefaction", "tree_included",
+                              "rarefaction_depth", "samples_after_rarefaction", "asvs_after_rarefaction", "tree_included",
                               paste0("removed_", names(tab)[names(tab) != "kept"])),
-                   value = c(ntaxa(ps), ntaxa(psf), nsamples(ps), nsamples(psf), depth, ntaxa(psr),
+                   value = c(ntaxa(ps), ntaxa(psf), nsamples(ps), nsamples(psf), depth, nsamples(psr), ntaxa(psr),
                              !is.null(phy_tree(ps, errorIfNULL = FALSE)), as.integer(tab[names(tab) != "kept"])))
 write.table(summ, file.path(opt$outdir, "phyloseq_summary.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 message(sprintf("phyloseq: %d -> %d ASVs, %d samples; rarefied at %d.", ntaxa(ps), ntaxa(psf), nsamples(psf), depth))
